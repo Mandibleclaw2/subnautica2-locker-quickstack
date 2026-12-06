@@ -16,6 +16,8 @@ A lower limit applies to new additions. Existing above-limit stacks retain their
 
 Inventory and locker slots show a number when the entry holds more than one unit.
 
+With stacking enabled, use the normal backpack–locker transfer click to move one item. Hold **Shift** during that click to move as much of the selected stack as fits. Any remaining units stay in their original stack. Shift transfer currently requires the local solo player or session host.
+
 ## Settings
 
 Edit [`mods/LockerQuickstack/config/settings.ini`](mods/LockerQuickstack/config/settings.ini) while the game is closed. Restart the game to apply your changes.

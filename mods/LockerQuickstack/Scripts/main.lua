@@ -7,6 +7,8 @@ local scriptsPath = assert(source:match("^@(.+[/\\])[^/\\]+$"), "Could not find 
 local Settings = dofile(scriptsPath .. "settings.lua")
 local settings = Settings.load(scriptsPath .. "../config/settings.ini", log)
 
+local Inventory = dofile(scriptsPath .. "inventory.lua")
+
 if settings.StackingEnabled then
     local ok, reason = pcall(function()
         dofile(scriptsPath .. "stacking.lua").start(scriptsPath, settings, log)
@@ -20,6 +22,12 @@ if settings.StackingEnabled then
     if not countsOk then
         log("Stack counts could not initialize. " .. tostring(countsReason))
     end
+    local transferOk, transferReason = pcall(function()
+        dofile(scriptsPath .. "stack_transfer.lua").start(Inventory, log)
+    end)
+    if not transferOk then
+        log("Stack transfer could not initialize. " .. tostring(transferReason))
+    end
 end
 
 if settings.QuickStackEnabled then
@@ -31,7 +39,7 @@ if settings.QuickStackEnabled then
         end
         pending = true
         ExecuteInGameThread(function()
-            local ok, moved, reason = pcall(Quickstack.run, settings.MaxLockerDistanceMeters)
+            local ok, moved, reason = pcall(Quickstack.run, Inventory, settings.MaxLockerDistanceMeters)
             pending = false
             if not ok then
                 log("Quickstack interrupted. " .. tostring(moved))
