@@ -14,7 +14,7 @@ Stacking supports the project’s UE4SS `4.0.0-DEV` build `30afe5ff` and Steam g
 
 A lower limit applies to new additions. Existing above-limit stacks retain their contents and stop growing under the new limit. The game's total item limit still applies to each inventory. Grouping items into stacks frees up space in the grid, while the inventory can still be full at its original item total. Stacking starts disabled in the supplied config while live validation is pending.
 
-Inventory and locker slots show a number when the entry holds more than one unit.
+Inventory and locker slots show a number when the entry holds more than one unit. The inventory header shows total items used and maximum capacity, including all units inside stacks.
 
 With stacking enabled, use the normal backpack–locker transfer click to move one item. Hold **Shift** during that click to move as much of the selected stack as fits. Any remaining units stay in their original stack. Shift transfer currently requires the local solo player or session host.
 

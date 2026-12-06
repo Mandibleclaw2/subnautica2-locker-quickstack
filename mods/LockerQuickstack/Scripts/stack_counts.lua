@@ -1,12 +1,13 @@
 local StackCounts = {}
 
 local entryClass = "/Game/Blueprints/UI/HUD/Inventory/WBP_InventoryEntry.WBP_InventoryEntry_C"
+local inventoryClass = "/Game/Blueprints/UI/HUD/Inventory/WBP_Inventory.WBP_Inventory_C"
 local inventoryChanged = "/Script/Subnautica2.SN2InventoryViewModel:OnInventoryChanged"
 local collapsed, hidden, hitTestInvisible = 1, 2, 3
-local alignRight, alignBottom = 3, 3
+local alignRight, alignCenter, alignBottom = 3, 2, 3
 
 local function valid(object)
-    return object ~= nil and object:IsValid()
+    return object and object:IsValid()
 end
 
 local function itemKey(item)
@@ -14,14 +15,28 @@ local function itemKey(item)
     return ("%d:%d:%d:%d:%d"):format(item.InventoryId, guid.A, guid.B, guid.C, guid.D)
 end
 
-local function makeBadge(overlay)
+local function makeText(parent)
     local textClass = StaticFindObject("/Script/UMG.TextBlock")
     if not valid(textClass) then
         return nil
     end
-    local text = StaticConstructObject(textClass, overlay, 0, 0, 0, nil, false, false, nil)
+    local text = StaticConstructObject(textClass, parent, 0, 0, 0, nil, false, false, nil)
     if not valid(text) then
         return nil
+    end
+
+    local font = text.Font
+    font.Size = 15
+    text:SetFont(font)
+    text:SetShadowOffset({ X = 1, Y = 1 })
+    text:SetShadowColorAndOpacity({ R = 0, G = 0, B = 0, A = 1 })
+    return text
+end
+
+local function makeBadge(overlay)
+    local text = makeText(overlay)
+    if not valid(text) then
+        return
     end
 
     local slot = overlay:AddChildToOverlay(text)
@@ -32,16 +47,13 @@ local function makeBadge(overlay)
     slot:SetVerticalAlignment(alignBottom)
     slot:SetPadding({ Left = 0, Top = 0, Right = 4, Bottom = 3 })
 
-    local font = text.Font
-    font.Size = 15
-    text:SetFont(font)
-    text:SetShadowOffset({ X = 1, Y = 1 })
-    text:SetShadowColorAndOpacity({ R = 0, G = 0, B = 0, A = 1 })
     return text
 end
 
 function StackCounts.start(log)
     local slots = {}
+    local capacities = {}
+    local capacityStopped = false
     local hooks = {}
     local refreshPending = false
     local stopped = false
@@ -115,6 +127,59 @@ function StackCounts.start(log)
         end
     end
 
+    local function refreshCapacity(widget)
+        local title = widget.TitleRoot
+        if not valid(title) then
+            return
+        end
+        local key = widget:GetAddress()
+        local counter = capacities[key]
+        local model = widget.ViewModel
+        local component = valid(model) and model.InventoryComponent
+        local subsystem = valid(component) and not component.bDespawned and component:GetInventorySubsystem()
+        local id = subsystem and component.InventoryId
+        local maximum = valid(subsystem) and subsystem:IsInventoryValid(id)
+            and subsystem:GetMaxItemsForInventory(id)
+        local value = maximum and maximum > 0 and ("%d / %d"):format(subsystem:NumItems(id), maximum)
+        if not value then
+            if counter and valid(counter.text) and counter.value then
+                counter.text:SetVisibility(collapsed)
+                counter.value = nil
+            end
+            return
+        end
+
+        if not counter or not valid(counter.text) then
+            local text = makeText(title)
+            local slot = valid(text) and title:AddChildToHorizontalBox(text)
+            if not valid(slot) then
+                return
+            end
+            slot:SetPadding({ Left = 8, Top = 0, Right = 0, Bottom = 0 })
+            slot:SetVerticalAlignment(alignCenter)
+            counter = { widget = widget, text = text }
+            capacities[key] = counter
+        end
+        if value ~= counter.value then
+            counter.text:SetText(FText(value))
+            counter.text:SetVisibility(hitTestInvisible)
+            counter.value = value
+        end
+    end
+
+    local function refreshCapacities()
+        for key, counter in pairs(capacities) do
+            if not valid(counter.widget) then
+                capacities[key] = nil
+            end
+        end
+        for _, widget in ipairs(FindAllOf("WBP_Inventory_C") or {}) do
+            if valid(widget) then
+                refreshCapacity(widget)
+            end
+        end
+    end
+
     local function refresh()
         local panels = {}
         for key, slot in pairs(slots) do
@@ -144,6 +209,13 @@ function StackCounts.start(log)
                 stopped = true
                 log("Stack counts could not update. " .. tostring(reason))
             end
+            if not capacityStopped then
+                local capacityOk, capacityReason = pcall(refreshCapacities)
+                if not capacityOk then
+                    capacityStopped = true
+                    log("Inventory capacity could not update. " .. tostring(capacityReason))
+                end
+            end
         end)
     end
 
@@ -161,7 +233,31 @@ function StackCounts.start(log)
         end)
     end
 
+    local function hookInventory()
+        hookWhenLoaded(inventoryClass .. ":SetViewModel", scheduleRefresh)
+        hookWhenLoaded(inventoryClass .. ":UpdateVisibleItems", function(context)
+            if stopped then
+                return
+            end
+            local ok, reason = pcall(function()
+                local widget = context:get()
+                local panel = valid(widget) and widget.Items
+                if valid(panel) then
+                    refreshPanel(panel)
+                end
+            end)
+            if not ok then
+                log("Stack tiles could not update after the inventory redraw. " .. tostring(reason))
+            end
+        end)
+    end
+
     hookEntry()
+    hookInventory()
+    NotifyOnNewObject(inventoryClass, function()
+        hookInventory()
+        scheduleRefresh()
+    end)
     hookWhenLoaded(inventoryChanged, function() end, scheduleRefresh)
     NotifyOnNewObject(entryClass, function(entry)
         track(entry)

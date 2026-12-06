@@ -1,7 +1,9 @@
 local entryClass = "/Game/Blueprints/UI/HUD/Inventory/WBP_InventoryEntry.WBP_InventoryEntry_C"
+local inventoryClass = "/Game/Blueprints/UI/HUD/Inventory/WBP_Inventory.WBP_Inventory_C"
 local inventoryChanged = "/Script/Subnautica2.SN2InventoryViewModel:OnInventoryChanged"
 local hooks, notifications, queued, messages = {}, {}, {}, {}
 local nextAddress = 0
+local inventoryWidgets = {}
 
 local function object(fields)
     nextAddress = nextAddress + 1
@@ -54,7 +56,10 @@ function NotifyOnNewObject(path, callback)
     notifications[path] = callback
 end
 
-function FindAllOf()
+function FindAllOf(class)
+    if class == "WBP_Inventory_C" then
+        return inventoryWidgets
+    end
     return {}
 end
 
@@ -116,4 +121,51 @@ drainRefresh()
 assert(duplicate.visibility == 0 and duplicate.RootOverlay.badge.text == "10")
 assert(lastDuplicate.visibility == 1)
 assert(#messages == 1 and messages[1]:find("Attached an inventory count label", 1, true))
-return "One badge per stored stack, per-panel isolation, stock visibility, and promotion after removal passed."
+-- Simulate a stock grid update restoring the duplicate before the next game tick.
+lastDuplicate.visibility = 0
+local lockerView = object({ Items = locker })
+local slot = object({ SetPadding = function() end, SetVerticalAlignment = function() end })
+local title = object()
+function title:AddChildToHorizontalBox(text)
+    assert(not self.counter)
+    self.counter = text
+    return slot
+end
+lockerView.TitleRoot = title
+
+hooks[inventoryClass .. ":UpdateVisibleItems"]({ get = function() return lockerView end })
+assert(lastDuplicate.visibility == 1 and #queued == 0)
+
+local used, available = 35, true
+local subsystem = object({
+    IsInventoryValid = function(_, id) return id == 10 and available end,
+    GetMaxItemsForInventory = function() return 35 end,
+    NumItems = function() return used end,
+})
+lockerView.ViewModel = object({
+    InventoryComponent = object({
+        InventoryId = 10,
+        GetInventorySubsystem = function() return subsystem end,
+    }),
+})
+inventoryWidgets[1] = lockerView
+hooks[inventoryClass .. ":SetViewModel"]()
+drainRefresh()
+assert(title.counter.text == "35 / 35" and title.counter.visibility == 3)
+
+used = 32
+hooks[inventoryChanged]()
+drainRefresh()
+assert(title.counter.text == "32 / 35")
+
+available = false
+hooks[inventoryChanged]()
+drainRefresh()
+assert(title.counter.visibility == 1)
+
+available = true
+hooks[inventoryChanged]()
+drainRefresh()
+assert(title.counter.text == "32 / 35" and title.counter.visibility == 3)
+
+return "Stack badges, immediate duplicate suppression, and capacity counters passed."
