@@ -1,19 +1,40 @@
-# Subnautica 2 Multiplayer Inventory Mod
+# LockerQuickstack for Subnautica 2
 
-Independent UE4SS Lua mod project. Clean-room implementation with no copied code or assets from other mods.
+LockerQuickstack is a clean-room UE4SS mod for moving matching items into nearby lockers and setting stack limits for eligible items. Quickstack and the stored cap of two units per stack were verified in a disposable solo world on Subnautica 2 build `0.2.0.1-141370`.
 
-## Planned features
-- Toggle configurable item stacking, with an adjustable per-slot limit (target 99 or 999).
-- Toggle locker quickstack and configure its maximum range.
-- Load player-editable settings from `mods/LockerQuickstack/config/settings.ini`.
-- Keep shared inventory changes multiplayer-safe and host-authoritative.
+## Quickstack
 
-See [CONFIGURATION.md](CONFIGURATION.md) for the planned settings format. These settings are documentation and placeholders only until implemented.
+Press **Ctrl+Alt+Q** during play. The mod looks for loaded wall and floating lockers that already contain the same item type, starting with the closest. It uses the game's inventory move operation and stops filling a locker when the game reports it is full. Items that cannot fit stay in your backpack. Floating lockers use their cargo inventory.
 
-## Development status
-Scaffold only. It does not yet change stack sizes, read configuration, or move items. First inspect game inventory classes and network behavior with UE4SS developer tools. Test only on backed-up saves.
+The current hotkey runs for the local solo player or listen-server host. Co-op host behavior still needs a multiplayer test.
 
-## Layout
-- `mods/LockerQuickstack` contains the mod scaffold.
-- `tools/UE4SS-DEV` contains an isolated developer build not installed into the game.
-- `tools/zDEV-UE4SS.zip` is the downloaded archive.
+## Stacking
+
+Stacking supports the project’s UE4SS `4.0.0-DEV` build `30afe5ff` and Steam game build `0.2.0.1-141370`. The native module checks the game build and the inventory functions before activating. It covers the player backpack and supported locker cargo inventories. It groups eligible plain inventory items. Tools, unique items, and items with captured attributes retain their native handling.
+
+A lower limit applies to new additions. Existing above-limit stacks retain their contents and stop growing under the new limit. Stacking starts disabled in the supplied config while live validation is pending.
+
+Inventory and locker slots show a number when the entry holds more than one unit.
+
+## Settings
+
+Edit [`mods/LockerQuickstack/config/settings.ini`](mods/LockerQuickstack/config/settings.ini) while the game is closed. Restart the game to apply your changes.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `QuickStackEnabled` | `true` | Enables the quickstack hotkey. Set to `false` to disable it. |
+| `MaxLockerDistanceMeters` | `15` | Maximum distance to a matching locker. Set to `0` to include all eligible loaded lockers. |
+| `StackingEnabled` | `false` | Enables the stacking module when set to `true`. |
+| `MaxStackSize` | `99` | Sets the default number of units per eligible slot while stacking is enabled. |
+
+For example, you can set quickstack's range to 8 meters and configure a stack limit of 999:
+
+```ini
+[Settings]
+QuickStackEnabled = true
+MaxLockerDistanceMeters = 8
+StackingEnabled = true
+MaxStackSize = 999
+```
+
+Set `QuickStackEnabled = false` or `StackingEnabled = false` to disable the corresponding feature. See [configuration details](CONFIGURATION.md) for per-item entries and accepted values.
