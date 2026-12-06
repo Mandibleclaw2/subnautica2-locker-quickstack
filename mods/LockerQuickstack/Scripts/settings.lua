@@ -4,6 +4,8 @@ local maxInt32 = 2147483647
 local defaults = {
     StackingEnabled = false,
     MaxStackSize = 99,
+    LockerStackSlotsEnabled = false,
+    BackpackStackSlotsEnabled = false,
     QuickStackEnabled = true,
     MaxLockerDistanceMeters = 15,
 }

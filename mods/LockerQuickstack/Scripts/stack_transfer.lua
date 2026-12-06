@@ -134,6 +134,7 @@ local function finish(Inventory, transfer, log)
     local moved = 1
     local destination = transfer.destination
     local subsystem = transfer.subsystem
+    local usesStackSlots = Inventory.occupiedStackSlots(destination) ~= nil
     while state.selectedCount > 0
         and Inventory.isValid(transfer.source) and not transfer.source.bDespawned
         and transfer.source.InventoryId == transfer.sourceId
@@ -141,7 +142,7 @@ local function finish(Inventory, transfer, log)
         and destination.InventoryId == transfer.destinationId
         and Inventory.isValid(transfer.interaction) and transfer.interaction.InventoryInteractionEnabled
         and not destination:ItemIsFiltered(transfer.itemType)
-        and not subsystem:IsInventoryFull(transfer.destinationId) do
+        and (usesStackSlots or not subsystem:IsInventoryFull(transfer.destinationId)) do
         subsystem:MoveInventoryItem(transfer.id, transfer.sourceId, transfer.destinationId)
         local after = snapshot(Inventory, transfer)
         if not movedOne(state, after) then

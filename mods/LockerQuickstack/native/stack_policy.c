@@ -80,3 +80,24 @@ const InventoryEntry *inventory_find_merge(const InventorySlots *slots, int32_t 
     }
     return NULL;
 }
+
+StackRoom inventory_stack_room(const InventorySlots *slots, int32_t inventory_id,
+    const void *item_type, uint32_t stack_limit)
+{
+    StackRoom room = {0};
+    for (size_t index = 0; index < slots->entry_count; ++index) {
+        const InventoryEntry *entry = &slots->entries[index];
+        if (entry->inventory_id != inventory_id || entry->count <= 0) {
+            continue;
+        }
+        ++room.occupied_slots;
+        if (item_type != NULL && entry->item_type == item_type && entry->attribute_count == 0 &&
+            (uint32_t)entry->count < stack_limit) {
+            room.room_in_existing_stacks += stack_limit - (uint32_t)entry->count;
+        }
+    }
+    if (room.occupied_slots < slots->max_slots) {
+        room.free_slots = slots->max_slots - room.occupied_slots;
+    }
+    return room;
+}

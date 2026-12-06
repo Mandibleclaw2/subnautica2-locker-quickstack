@@ -49,5 +49,16 @@ int main(void)
     assert(inventory_find_merge(&slots, 88, &titanium, 99) == &entries[4]);
     assert(inventory_find_merge(&slots, 42, &titanium, 2) == NULL);
     assert(entries[0].count == 150);
+    StackRoom room = inventory_stack_room(&slots, target_id, &titanium, 99);
+    assert(room.occupied_slots == 4 && room.free_slots == 0 && room.room_in_existing_stacks == 1);
+    const char silver = 's';
+    const InventoryEntry example[] = {
+        { .inventory_id = 42, .item_type = &silver, .count = 5 },
+        { .inventory_id = 42, .item_type = &titanium, .count = 5 },
+        { .inventory_id = 42, .item_type = &quartz, .count = 4 },
+    };
+    slots = (InventorySlots){ example, 3, &player_class, 35 };
+    room = inventory_stack_room(&slots, target_id, &silver, 10);
+    assert(room.occupied_slots == 3 && room.free_slots == 32 && room.room_in_existing_stacks == 5);
     puts("Stack limits, inventory isolation, attributes, and existing stack preservation passed.");
 }

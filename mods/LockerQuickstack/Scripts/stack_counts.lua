@@ -50,7 +50,7 @@ local function makeBadge(overlay)
     return text
 end
 
-function StackCounts.start(log)
+function StackCounts.start(Inventory, log)
     local slots = {}
     local capacities = {}
     local capacityStopped = false
@@ -140,7 +140,11 @@ function StackCounts.start(log)
         local id = subsystem and component.InventoryId
         local maximum = valid(subsystem) and subsystem:IsInventoryValid(id)
             and subsystem:GetMaxItemsForInventory(id)
-        local value = maximum and maximum > 0 and ("%d / %d"):format(subsystem:NumItems(id), maximum)
+        local value
+        if maximum and maximum > 0 then
+            local occupied = Inventory.occupiedStackSlots(component) or subsystem:NumItems(id)
+            value = ("%d / %d"):format(occupied, maximum)
+        end
         if not value then
             if counter and valid(counter.text) and counter.value then
                 counter.text:SetVisibility(collapsed)

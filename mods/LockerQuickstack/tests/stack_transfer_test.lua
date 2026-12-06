@@ -87,11 +87,24 @@ local function fixture(options)
     function subsystem:IsInventoryValid() return true end
     function subsystem:FindStorageActorForInventory() return storage end
     function subsystem:IsInventoryFull() return received.Count >= (options.capacity or 20) end
+    local function canMove()
+        if options.stackSlots then
+            return received.Count < options.stackLimit
+        end
+        return not subsystem:IsInventoryFull()
+    end
+    if options.stackSlots then
+        Inventory.readOccupiedStackSlots = function(address)
+            if address == lockerInventory:GetAddress() then
+                return 1
+            end
+        end
+    end
     function subsystem:MoveInventoryItem(id, sourceId, destinationId)
         assert(sourceId == 1 and destinationId == 2)
         assert(id.InternalId.A == selected.ItemId.InternalId.A)
         moves = moves + 1
-        if not options.rejectExtra then
+        if canMove() and not options.rejectExtra then
             selected.Count = selected.Count - 1
             received.Count = received.Count + (options.badCredit and 2 or 1)
         end
@@ -107,7 +120,7 @@ local function fixture(options)
     StackTransfer.start(Inventory, function(message) messages[#messages + 1] = message end)
     local moveAll = wrapper(options.moveAll or false)
     before(context, moveAll)
-    if not subsystem:IsInventoryFull() and not options.rejectFirst then
+    if canMove() and not options.rejectFirst then
         selected.Count = selected.Count - 1
         received.Count = received.Count + 1
         if moveAll:get() then
@@ -119,6 +132,7 @@ local function fixture(options)
     if queued then
         queued()
     end
+    Inventory.readOccupiedStackSlots = nil
     return selected.Count, sibling.Count, received.Count, moves, moveAll:get()
 end
 
@@ -136,6 +150,7 @@ check({ shifted = true, toLocker = true, moveAll = true }, { 0, 3, 5, 3, false }
 check({ shifted = true, selectedCount = 1, moveAll = true }, { 0, 3, 2, 0, false })
 check({ shifted = true, capacity = 3 }, { 2, 3, 3, 1, false })
 check({ shifted = true, capacity = 1 }, { 4, 3, 1, 0, false })
+check({ shifted = true, toLocker = true, stackSlots = true, capacity = 1, stackLimit = 3 }, { 2, 3, 3, 2, false })
 check({ shifted = true, rejectFirst = true }, { 4, 3, 1, 0, false })
 check({ shifted = true, rejectExtra = true }, { 3, 3, 2, 1, false })
 check({ shifted = true, badCredit = true }, { 2, 3, 4, 1, false })

@@ -7,7 +7,7 @@ local function address(object)
     return 0
 end
 
-function Stacking.start(scriptsPath, settings, log)
+function Stacking.start(scriptsPath, settings, Inventory, log)
     local library = scriptsPath .. "../native/stacking.dll"
     local configure, failure = package.loadlib(library, "lkq_configure")
     if not configure then
@@ -16,6 +16,7 @@ function Stacking.start(scriptsPath, settings, log)
     end
     local setItemLimit = assert(package.loadlib(library, "lkq_set_item_limit"))
     local resetItemLimits = assert(package.loadlib(library, "lkq_reset_item_limits"))
+    local occupiedStackSlots = assert(package.loadlib(library, "lkq_occupied_stack_slots"))
     local status
     local pending = false
     local stopped = false
@@ -29,11 +30,17 @@ function Stacking.start(scriptsPath, settings, log)
         end
 
         local floatingClass = address(FindObject("BlueprintGeneratedClass", "BP_FloatingLocker_Carryable_C", 0, 0))
-        status = configure(settings.MaxStackSize, playerClass, lockerClass, floatingClass)
+        local lockerSlots = settings.LockerStackSlotsEnabled and 1 or 0
+        local backpackSlots = settings.BackpackStackSlotsEnabled and 1 or 0
+        status = configure(settings.MaxStackSize, playerClass, lockerClass, floatingClass, lockerSlots, backpackSlots)
         if status ~= 1 then
             stopped = true
             log("Stacking could not activate for this game or UE4SS build. Status " .. tostring(status))
             return
+        end
+
+        if lockerSlots == 1 or backpackSlots == 1 then
+            Inventory.readOccupiedStackSlots = occupiedStackSlots
         end
 
         local itemTypeClass = StaticFindObject("/Script/UWEInventory.UWEItemType")
@@ -64,6 +71,12 @@ function Stacking.start(scriptsPath, settings, log)
             elseif status == 1 and not announced then
                 announced = true
                 log(("Stacking enabled. Default limit is %d per eligible slot."):format(settings.MaxStackSize))
+                if settings.LockerStackSlotsEnabled then
+                    log("Locker capacity counts occupied stack slots.")
+                end
+                if settings.BackpackStackSlotsEnabled then
+                    log("Backpack capacity counts occupied stack slots.")
+                end
             end
         end)
     end

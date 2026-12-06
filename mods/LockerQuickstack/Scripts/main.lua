@@ -11,13 +11,13 @@ local Inventory = dofile(scriptsPath .. "inventory.lua")
 
 if settings.StackingEnabled then
     local ok, reason = pcall(function()
-        dofile(scriptsPath .. "stacking.lua").start(scriptsPath, settings, log)
+        dofile(scriptsPath .. "stacking.lua").start(scriptsPath, settings, Inventory, log)
     end)
     if not ok then
         log("Stacking could not initialize. " .. tostring(reason))
     end
     local countsOk, countsReason = pcall(function()
-        dofile(scriptsPath .. "stack_counts.lua").start(log)
+        dofile(scriptsPath .. "stack_counts.lua").start(Inventory, log)
     end)
     if not countsOk then
         log("Stack counts could not initialize. " .. tostring(countsReason))

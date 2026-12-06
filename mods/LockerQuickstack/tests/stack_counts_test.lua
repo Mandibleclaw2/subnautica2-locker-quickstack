@@ -96,7 +96,8 @@ local function showEntries(...)
 end
 
 local counts = dofile(arg and arg[1] or "mods/LockerQuickstack/Scripts/stack_counts.lua")
-counts.start(function(message) messages[#messages + 1] = message end)
+local inventory = { occupiedStackSlots = function() end }
+counts.start(inventory, function(message) messages[#messages + 1] = message end)
 drainRefresh()
 
 local locker, backpack = inventoryPanel(), inventoryPanel()
@@ -167,5 +168,18 @@ available = true
 hooks[inventoryChanged]()
 drainRefresh()
 assert(title.counter.text == "32 / 35" and title.counter.visibility == 3)
+
+inventory.occupiedStackSlots = function(component)
+    assert(component.InventoryId == 10)
+    return 3
+end
+used = 14
+hooks[inventoryChanged]()
+drainRefresh()
+assert(title.counter.text == "3 / 35")
+inventory.occupiedStackSlots = function() return 0 end
+hooks[inventoryChanged]()
+drainRefresh()
+assert(title.counter.text == "0 / 35")
 
 return "Stack badges, immediate duplicate suppression, and capacity counters passed."

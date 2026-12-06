@@ -31,4 +31,13 @@ bool inventory_read_slots(const void *storage, int32_t inventory_id, InventorySl
 const InventoryEntry *inventory_find_merge(const InventorySlots *slots, int32_t inventory_id,
     const void *item_type, uint32_t stack_limit);
 
+typedef struct {
+    uint32_t occupied_slots;
+    uint32_t free_slots;
+    uint64_t room_in_existing_stacks;
+} StackRoom;
+
+StackRoom inventory_stack_room(const InventorySlots *slots, int32_t inventory_id,
+    const void *item_type, uint32_t stack_limit);
+
 #endif

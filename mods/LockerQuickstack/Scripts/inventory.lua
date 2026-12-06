@@ -58,4 +58,10 @@ function Inventory.read(subsystem, inventoryId)
     return snapshot
 end
 
+function Inventory.occupiedStackSlots(component)
+    if Inventory.readOccupiedStackSlots and Inventory.isValid(component) and not component.bDespawned then
+        return Inventory.readOccupiedStackSlots(component:GetAddress())
+    end
+end
+
 return Inventory

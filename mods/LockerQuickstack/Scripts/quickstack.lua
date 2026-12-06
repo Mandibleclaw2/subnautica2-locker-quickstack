@@ -80,8 +80,9 @@ function Quickstack.run(Inventory, maxDistanceMeters)
                 and not (item.hasAttributes and item.itemType.bNonSingleton) then
                 local destination = Inventory.read(subsystem, locker.id)
                 local typeKey = item.typeKey
+                local usesStackSlots = Inventory.occupiedStackSlots(locker.inventory) ~= nil
                 while item and destination and (destination.countByType[typeKey] or 0) > 0
-                    and not subsystem:IsInventoryFull(locker.id) do
+                    and (usesStackSlots or not subsystem:IsInventoryFull(locker.id)) do
                     local sourceCount = source.countByType[typeKey]
                     local destinationCount = destination.countByType[typeKey]
                     local accepted = subsystem:MoveInventoryItem(item.id, sourceId, locker.id)
@@ -93,7 +94,7 @@ function Quickstack.run(Inventory, maxDistanceMeters)
 
                     local debit = sourceCount - (source.countByType[typeKey] or 0)
                     local credit = (destination.countByType[typeKey] or 0) - destinationCount
-                    if debit == 0 and credit == 0 and accepted == false then
+                    if debit == 0 and credit == 0 and (usesStackSlots or accepted == false) then
                         break
                     end
                     if debit < 1 or debit > item.count or debit ~= credit then
