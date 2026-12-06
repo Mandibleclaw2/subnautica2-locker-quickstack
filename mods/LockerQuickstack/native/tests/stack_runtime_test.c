@@ -71,6 +71,7 @@ static void mock_copy_entry(InventoryEntry *out, const InventoryEntry *entry)
 
 static int add_notifications;
 static int remove_notifications;
+static int busy_resets;
 
 static void mock_view_add(void *view, const InventoryEntry *entry)
 {
@@ -84,6 +85,14 @@ static void mock_view_remove(void *view, const InventoryEntry *entry)
     (void)view;
     (void)entry;
     ++remove_notifications;
+}
+
+static void mock_clear_item_busy(void *model)
+{
+    uint8_t *row = model;
+    assert(row[item_view_busy] != 0);
+    row[item_view_busy] = 0;
+    ++busy_resets;
 }
 
 static uintptr_t branch_destination(const uint8_t *instruction)
@@ -200,6 +209,7 @@ int main(void)
     copy_entry = mock_copy_entry;
     vanilla_view_add = mock_view_add;
     vanilla_view_remove = mock_view_remove;
+    clear_item_busy = mock_clear_item_busy;
 
     const InventoryEntry one = { .item_type = resource, .count = 1 };
     const InventoryEntry attributed = { .item_type = resource, .count = 1, .attribute_count = 1 };
@@ -221,7 +231,7 @@ int main(void)
     free(view_rows.data);
 
     uint8_t view[0xf0] = {0};
-    uint8_t row[0x7c] = {0};
+    uint8_t row[item_view_busy + 1] = {0};
     const void *view_component = component;
     memcpy(view + inventory_view_component, &view_component, sizeof(view_component));
     memcpy(row + item_view_guid, entries[0].item_id, sizeof(entries[0].item_id));
@@ -231,8 +241,13 @@ int main(void)
     view_add(view, &entries[0]);
     view_add(view, &entries[1]);
     assert(add_notifications == 1);
+    row[item_view_busy] = 1;
+    view_remove(view, &entries[1]);
+    assert(row[item_view_busy] == 1 && busy_resets == 0);
     view_remove(view, &entries[0]);
-    assert(remove_notifications == 0);
+    assert(row[item_view_busy] == 0 && busy_resets == 1 && remove_notifications == 0);
+    view_remove(view, &entries[0]);
+    assert(busy_resets == 1);
     entries[0].count = 0;
     view_remove(view, &entries[0]);
     assert(remove_notifications == 1);

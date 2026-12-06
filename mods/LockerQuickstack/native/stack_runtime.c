@@ -23,7 +23,8 @@ enum {
     object_name = 0x18,
     inventory_view_component = 0x70,
     inventory_view_models = 0xe0,
-    item_view_guid = 0x6c
+    item_view_guid = 0x6c,
+    item_view_busy = 0xb0
 };
 
 typedef struct {
@@ -48,6 +49,7 @@ typedef EntryArray *(*GetItems)(const void *, EntryArray *);
 typedef int32_t (*GrowArray)(uint32_t, EntryArray *, int32_t *);
 typedef void (*CopyEntry)(InventoryEntry *, const InventoryEntry *);
 typedef void (*ViewItemChanged)(void *, const InventoryEntry *);
+typedef void (*ClearItemBusy)(void *);
 typedef bool (*ClassChildOf)(const void *, const void *);
 
 static const void *player_class;
@@ -73,6 +75,7 @@ static GrowArray grow_array;
 static CopyEntry copy_entry;
 static ViewItemChanged vanilla_view_add;
 static ViewItemChanged vanilla_view_remove;
+static ClearItemBusy clear_item_busy;
 
 /* These destinations resume the stock allocation and update code. */
 const void *lkq_make_guid;
@@ -330,23 +333,29 @@ static int32_t view_count(const void *component)
     return vanilla_component_count(component);
 }
 
+static uint8_t *find_view_item(const void *view, const InventoryEntry *entry)
+{
+    uint8_t *const *models = pointer_at(view, inventory_view_models);
+    const int32_t count = integer_at(view, inventory_view_models + 8);
+    const int32_t capacity = integer_at(view, inventory_view_models + 12);
+    if (models != NULL && count <= capacity) {
+        for (int32_t index = 0; index < count; ++index) {
+            uint8_t *model = models[index];
+            if (model != NULL && memcmp(model + item_view_guid, entry->item_id, sizeof(entry->item_id)) == 0) {
+                return model;
+            }
+        }
+    }
+    return NULL;
+}
+
 static void view_add(void *view, const InventoryEntry *entry)
 {
     const void *component = pointer_at(view, inventory_view_component);
     int32_t id;
     InventorySlots slots;
-    if (component != NULL && component_slots(component, &slots, &id)) {
-        const void *const *models = pointer_at(view, inventory_view_models);
-        const int32_t count = integer_at(view, inventory_view_models + 8);
-        const int32_t capacity = integer_at(view, inventory_view_models + 12);
-        if (models != NULL && count <= capacity) {
-            for (int32_t index = 0; index < count; ++index) {
-                const uint8_t *model = models[index];
-                if (model != NULL && memcmp(model + item_view_guid, entry->item_id, sizeof(entry->item_id)) == 0) {
-                    return;
-                }
-            }
-        }
+    if (component != NULL && component_slots(component, &slots, &id) && find_view_item(view, entry) != NULL) {
+        return;
     }
     vanilla_view_add(view, entry);
 }
@@ -361,6 +370,11 @@ static void view_remove(void *view, const InventoryEntry *entry)
             const InventoryEntry *stored = &slots.entries[index];
             if (stored->inventory_id == id && stored->count > 0 &&
                 memcmp(stored->item_id, entry->item_id, sizeof(entry->item_id)) == 0) {
+                /* A successful partial transfer keeps the model the stock UI would have removed. */
+                uint8_t *model = find_view_item(view, entry);
+                if (model != NULL && model[item_view_busy] != 0) {
+                    clear_item_busy(model);
+                }
                 return;
             }
         }
@@ -525,6 +539,7 @@ static int install_branches(uint8_t *image)
     copy_entry = (CopyEntry)(image + 0x05abd770);
     vanilla_view_add = (ViewItemChanged)(image + 0x06cb4a70);
     vanilla_view_remove = (ViewItemChanged)(image + 0x06cb4cb0);
+    clear_item_busy = (ClearItemBusy)(image + 0x06c9f8c0);
     lkq_make_guid = image + 0x05ac46d5;
     lkq_new_entry = image + 0x05ac4793;
     lkq_increment_entry = image + 0x05ac481f;
