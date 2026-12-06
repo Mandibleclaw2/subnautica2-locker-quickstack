@@ -32,7 +32,9 @@ function Stacking.start(scriptsPath, settings, Inventory, log)
         local floatingClass = address(FindObject("BlueprintGeneratedClass", "BP_FloatingLocker_Carryable_C", 0, 0))
         local lockerSlots = settings.LockerStackSlotsEnabled and 1 or 0
         local backpackSlots = settings.BackpackStackSlotsEnabled and 1 or 0
-        status = configure(settings.MaxStackSize, playerClass, lockerClass, floatingClass, lockerSlots, backpackSlots)
+        local inventoryUsables = settings.StackInventoryUsables and 1 or 0
+        status = configure(settings.MaxStackSize, playerClass, lockerClass, floatingClass,
+            lockerSlots, backpackSlots, inventoryUsables)
         if status ~= 1 then
             stopped = true
             log("Stacking could not activate for this game or UE4SS build. Status " .. tostring(status))
@@ -76,6 +78,9 @@ function Stacking.start(scriptsPath, settings, Inventory, log)
                 end
                 if settings.BackpackStackSlotsEnabled then
                     log("Backpack capacity counts occupied stack slots.")
+                end
+                if settings.StackInventoryUsables then
+                    log("Stacking is enabled for eligible inventory-usable items.")
                 end
             end
         end)

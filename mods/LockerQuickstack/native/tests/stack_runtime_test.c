@@ -270,6 +270,49 @@ int main(void)
     requested[0].count = 2;
     assert(!component_has_space(component, &batch));
 
+    resource[type_usable] = 1;
+    other_resource[type_usable] = 1;
+    other_resource[type_pickup_destination] = pickup_toolbar_and_equip_if_new;
+    const InventoryEntry fish = { .item_type = other_resource, .count = 1 };
+    assert(!lkq_should_search(storage, &one, &inventory_id));
+    assert(!lkq_should_search(storage, &fish, &inventory_id));
+    assert(lkq_entry_full(component, &inventory_id, &one));
+    assert(lkq_entry_full(component, &inventory_id, &fish));
+
+    stack_inventory_usables = true;
+    assert(lkq_should_search(storage, &one, &inventory_id));
+    assert(lkq_should_search(storage, &fish, &inventory_id));
+    assert(lkq_find_merge(storage, &one, &inventory_id) == &entries[0]);
+    assert(lkq_find_merge(storage, &fish, &inventory_id) == &entries[1]);
+    assert(!lkq_entry_full(component, &inventory_id, &one));
+    assert(!lkq_entry_full(component, &inventory_id, &fish));
+    assert(lkq_component_count_for_add(component, other_resource, 1) + 1 <= max_slots);
+    assert(lkq_component_count_for_add(component, other_resource, 2) + 2 > max_slots);
+    assert(!lkq_should_search(storage, &attributed, &inventory_id));
+
+    other_resource[type_tool] = 1;
+    assert(!lkq_should_search(storage, &fish, &inventory_id));
+    other_resource[type_tool] = 0;
+    other_resource[type_unique] = 1;
+    assert(!lkq_should_search(storage, &fish, &inventory_id));
+    other_resource[type_unique] = 0;
+    other_resource[type_pickup_destination] = 2; /* Equipment */
+    assert(!lkq_should_search(storage, &fish, &inventory_id));
+    other_resource[type_pickup_destination] = pickup_toolbar_and_equip_if_new;
+
+    const int32_t captured = 1;
+    memcpy(resource + type_captured_tag_count, &captured, sizeof(captured));
+    assert(!lkq_should_search(storage, &one, &inventory_id));
+    memset(resource + type_captured_tag_count, 0, sizeof(captured));
+    entries[1].attribute_count = 1;
+    assert(lkq_find_merge(storage, &fish, &inventory_id) == NULL);
+    entries[1].attribute_count = 0;
+
+    stack_inventory_usables = false;
+    resource[type_usable] = 0;
+    other_resource[type_usable] = 0;
+    other_resource[type_pickup_destination] = pickup_inventory;
+
     ItemLimit override = { resource, type_name(resource), 2 };
     item_limits = &override;
     item_limit_count = 1;

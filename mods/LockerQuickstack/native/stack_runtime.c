@@ -20,6 +20,8 @@ enum {
     type_usable = 0x4d2,
     type_tool = 0x4d4,
     type_non_singleton = 0x4d7,
+    pickup_inventory = 0,
+    pickup_toolbar_and_equip_if_new = 13,
     object_name = 0x18,
     inventory_view_component = 0x70,
     inventory_view_models = 0xe0,
@@ -62,6 +64,7 @@ static uint32_t default_limit;
 static bool installed;
 static bool locker_stack_slots;
 static bool backpack_stack_slots;
+static bool stack_inventory_usables;
 
 static FindStorage find_storage;
 static ResolveObject get_world;
@@ -110,10 +113,16 @@ static uint64_t type_name(const void *type)
 
 static uint32_t type_limit(const void *type)
 {
-    if (type == NULL || byte_at(type, type_pickup_destination) != 0 ||
-        byte_at(type, type_unique) || byte_at(type, type_unique_per_category) ||
-        byte_at(type, type_usable) || byte_at(type, type_tool) ||
-        integer_at(type, type_captured_tag_count) != 0) {
+    if (type == NULL || byte_at(type, type_unique) || byte_at(type, type_unique_per_category) ||
+        byte_at(type, type_tool) || integer_at(type, type_captured_tag_count) != 0) {
+        return 0;
+    }
+    const bool usable = byte_at(type, type_usable) != 0;
+    if (usable && !stack_inventory_usables) {
+        return 0;
+    }
+    const uint8_t destination = byte_at(type, type_pickup_destination);
+    if (destination != pickup_inventory && (!usable || destination != pickup_toolbar_and_equip_if_new)) {
         return 0;
     }
     for (size_t index = 0; index < item_limit_count; ++index) {
@@ -591,7 +600,7 @@ __declspec(dllexport) int lkq_configure(void *state)
         return 0;
     }
     LuaStack lua = {state};
-    if (lua_size(&lua) != 6) {
+    if (lua_size(&lua) != 7) {
         lua_push(&lua, -4);
         return 1;
     }
@@ -601,8 +610,10 @@ __declspec(dllexport) int lkq_configure(void *state)
     const void *floating = (const void *)(uintptr_t)lua_integer(&lua, 1);
     const int64_t lockers = lua_integer(&lua, 1);
     const int64_t backpack = lua_integer(&lua, 1);
+    const int64_t inventory_usables = lua_integer(&lua, 1);
     if (limit < 1 || limit > INT_MAX || player == NULL || locker == NULL ||
-        (lockers != 0 && lockers != 1) || (backpack != 0 && backpack != 1)) {
+        (lockers != 0 && lockers != 1) || (backpack != 0 && backpack != 1) ||
+        (inventory_usables != 0 && inventory_usables != 1)) {
         lua_push(&lua, -4);
         return 1;
     }
@@ -613,6 +624,7 @@ __declspec(dllexport) int lkq_configure(void *state)
     floating_class = floating;
     locker_stack_slots = lockers != 0;
     backpack_stack_slots = backpack != 0;
+    stack_inventory_usables = inventory_usables != 0;
     int status = installed ? 1 : install_branches((uint8_t *)GetModuleHandleW(NULL));
     installed = status == 1;
     lua_push(&lua, status);

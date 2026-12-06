@@ -10,7 +10,7 @@ The current hotkey runs for the local solo player or listen-server host. Co-op h
 
 ## Stacking
 
-Stacking supports the project’s UE4SS `4.0.0-DEV` build `30afe5ff` and Steam game build `0.2.0.1-141370`. The native module checks the game build and the inventory functions before activating. It covers the player backpack and supported locker cargo inventories. It groups eligible plain inventory items. Tools, unique items, and items with captured attributes retain their native handling.
+Stacking supports the project’s UE4SS `4.0.0-DEV` build `30afe5ff` and Steam game build `0.2.0.1-141370`. The native module checks the game build and the inventory functions before activating. It covers the player backpack and supported locker cargo inventories. It groups eligible plain inventory items. Enable inventory-usable stacking for matching foods, fish, and other eligible usable items. Tools, unique items, and items with captured attributes retain their native handling.
 
 A lower limit applies to new additions. Existing above-limit stacks retain their contents and stop growing under the new limit. With stack slots enabled for an inventory, each stored stack or single item uses one slot. A locker with every slot occupied can still accept items into a compatible stack that has room.
 
@@ -29,6 +29,7 @@ Edit [`mods/LockerQuickstack/config/settings.ini`](mods/LockerQuickstack/config/
 | `StackingEnabled` | `false` | Enables the stacking module when set to `true`. |
 | `LockerStackSlotsEnabled` | `false` | Counts stored stacks as slots in supported lockers when stacking is enabled. |
 | `BackpackStackSlotsEnabled` | `false` | Counts stored stacks as slots in the backpack when stacking is enabled. |
+| `StackInventoryUsables` | `false` | Lets eligible items usable from inventory join matching stacks. |
 | `MaxStackSize` | `99` | Sets the default number of units per eligible slot while stacking is enabled. |
 
 For example, you can set quickstack's range to 8 meters and configure a stack limit of 999:
