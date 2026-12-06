@@ -1,21 +1,25 @@
-# Subnautica 2 Multiplayer Quickstack Mod
+# Subnautica 2 Multiplayer Inventory Mod
 
-Independent UE4SS Lua mod project. This project starts as a clean-room implementation and does not copy code or assets from Circe Stacks.
+Independent UE4SS Lua mod project. This project is a clean-room implementation and does not copy code or assets from other mods.
 
-## Planned first milestone
-- Read a configurable maximum locker distance.
-- Find loaded lockers containing matching items.
-- Move a small test item using the game's normal inventory operations.
-- Verify host and client state in a backed-up co-op save.
+## Planned features
+- Configurable stack size for selected inventory items, with a target maximum of 99 or 999 per slot.
+- Configurable maximum distance for locker quickstack.
+- Multiplayer-safe transfers using the game's normal inventory operations, with the host authoritative for shared world state.
+- Settings loaded from a plain config file initially. A settings UI or companion app can be considered after core behavior works.
 
-No inventory-moving code is active yet. Do not use this prototype on a valuable save.
+## Development status
+This is a scaffold only. It does not yet change stack sizes or move items. The first task is to inspect the current game's inventory classes and network behavior with UE4SS developer tools. Implement one narrow feature at a time and test only on backed-up saves.
 
 ## Layout
-- `mods/LockerQuickstack` is the mod scaffold.
-- `tools/UE4SS-DEV` is an isolated developer loader copy. It has not been installed into the game.
-- `tools/zDEV-UE4SS.zip` is the source archive.
+- `mods/LockerQuickstack` contains the independent mod scaffold.
+- `tools/UE4SS-DEV` contains an isolated UE4SS developer build. It is not installed into the game.
+- `tools/zDEV-UE4SS.zip` is the downloaded archive.
 
-## Next setup steps
-1. Launch the game with the UE4SS DEV loader using a temporary test setup.
-2. Generate Lua type files from UE4SS Dumpers and copy `Mods/shared` to this project's `mods` folder.
-3. Inspect and test inventory APIs before implementing transfers.
+## Development sequence
+1. Generate Lua type files for the installed game build.
+2. Find how item stack limits and container transfers are represented.
+3. Prototype configurable stack limits in a local solo test save.
+4. Identify and use host-authoritative inventory operations.
+5. Add range-limited quickstack.
+6. Test host and client inventories, full containers, partial transfers, batteries, disconnects, and game updates.
