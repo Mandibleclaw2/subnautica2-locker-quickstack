@@ -25,17 +25,10 @@ typedef struct {
     uint32_t max_slots;
 } InventorySlots;
 
-typedef struct {
-    const InventoryEntry *merge_entry;
-    uint64_t room_in_existing_stacks;
-    uint64_t room_in_free_slots;
-} StackRoom;
-
 /* Reads a logical inventory from a storage actor after the caller validates the game build. */
 bool inventory_read_slots(const void *storage, int32_t inventory_id, InventorySlots *slots);
 
-/* A stack limit of zero admits the item into free slots only, one unit per slot. */
-StackRoom inventory_stack_room(const InventorySlots *slots, int32_t inventory_id,
+const InventoryEntry *inventory_find_merge(const InventorySlots *slots, int32_t inventory_id,
     const void *item_type, uint32_t stack_limit);
 
 #endif

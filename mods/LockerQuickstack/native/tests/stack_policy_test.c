@@ -41,35 +41,13 @@ int main(void)
     assert(inventory_read_slots(storage, target_id, &slots));
     assert(slots.entries == entries && slots.entry_count == 5 && slots.inventory_class == &player_class);
 
-    StackRoom room = inventory_stack_room(&slots, 42, &titanium, 99);
-    assert(room.merge_entry == &entries[1]);
-    assert(room.room_in_existing_stacks == 1 && room.room_in_free_slots == 0);
+    assert(inventory_find_merge(&slots, 42, &titanium, 99) == &entries[1]);
+    assert(inventory_find_merge(&slots, 42, &titanium, 999) == &entries[0]);
+    assert(inventory_find_merge(&slots, 42, &titanium, 1) == NULL);
+    assert(inventory_find_merge(&slots, 42, &titanium, 0) == NULL);
+    assert(inventory_find_merge(&slots, 42, &quartz, 999) == &entries[3]);
+    assert(inventory_find_merge(&slots, 88, &titanium, 99) == &entries[4]);
+    assert(inventory_find_merge(&slots, 42, &titanium, 2) == NULL);
     assert(entries[0].count == 150);
-
-    slots.max_slots = 5;
-    room = inventory_stack_room(&slots, 42, &titanium, 99);
-    assert(room.merge_entry == &entries[1]);
-    assert(room.room_in_existing_stacks == 1 && room.room_in_free_slots == 99);
-
-    slots.max_slots = 4;
-    room = inventory_stack_room(&slots, 42, &titanium, 999);
-    assert(room.merge_entry == &entries[0]);
-    assert(room.room_in_existing_stacks == (999 - 150) + (999 - 98));
-
-    slots.max_slots = 5;
-    room = inventory_stack_room(&slots, 42, &titanium, 1);
-    assert(room.merge_entry == NULL && room.room_in_existing_stacks == 0 && room.room_in_free_slots == 1);
-
-    room = inventory_stack_room(&slots, 42, &titanium, 0);
-    assert(room.merge_entry == NULL && room.room_in_existing_stacks == 0 && room.room_in_free_slots == 1);
-
-    slots.max_slots = 3;
-    room = inventory_stack_room(&slots, 42, &quartz, 999);
-    assert(room.merge_entry == &entries[3]);
-    assert(room.room_in_existing_stacks == 996 && room.room_in_free_slots == 0);
-
-    const InventorySlots empty = { .max_slots = INT_MAX };
-    room = inventory_stack_room(&empty, 42, &titanium, INT_MAX);
-    assert(room.room_in_free_slots == (uint64_t)INT_MAX * INT_MAX);
-    puts("Stack limits, slot capacity, inventory isolation, and existing stack preservation passed.");
+    puts("Stack limits, inventory isolation, attributes, and existing stack preservation passed.");
 }

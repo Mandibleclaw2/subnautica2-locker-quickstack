@@ -5,7 +5,6 @@
 #include <stdio.h>
 
 static uint8_t storage[0x420];
-static uint8_t player[0x138];
 static const char player_token = 'p';
 static const char locker_token = 'l';
 static const char foreign_token = 'f';
@@ -16,40 +15,9 @@ static uint8_t other_resource[0x4d8];
 
 extern uintptr_t run_storage_branch(const void *entry, const void *storage_actor, const InventoryEntry *item, const int32_t *id);
 
-static const void *mock_find_storage(const void *subsystem, const int32_t *id)
-{
-    (void)subsystem;
-    return *id == inventory_id ? storage : NULL;
-}
-
-static const void *mock_resolve(const void *object)
-{
-    return object;
-}
-
 static bool mock_child_of(const void *type, const void *parent)
 {
     return type == parent;
-}
-
-static bool mock_vanilla_full(const void *owner, const int32_t *id)
-{
-    (void)owner;
-    (void)id;
-    return false;
-}
-
-static int32_t mock_vanilla_count(const void *component)
-{
-    (void)component;
-    return 8;
-}
-
-static bool mock_vanilla_space(const void *component, const EntryArray *requested)
-{
-    (void)component;
-    (void)requested;
-    return true;
 }
 
 static uintptr_t branch_destination(const uint8_t *instruction)
@@ -99,12 +67,24 @@ static void verify_installed_storage_branches(const InventoryEntry *item, const 
     memcpy(image + 0x05ac46d5, make_guid, sizeof(make_guid));
     memcpy(image + 0x05ac481f, increment, sizeof(increment));
 
+    static const size_t stock_checks[] = {0x05ad3340, 0x05ad1310, 0x05ad40b1, 0x05adbecf,
+        0x05ac6e5b, 0x05ac6bfc, 0x05ac4908, 0x05ac49ca, 0x05ac4a23, 0x05ac38e6, 0x05ac391f, 0x05ac7efd};
+    static const uint8_t sentinel[] = {0x48, 0x89, 0x5c, 0x24, 0x08};
+    for (size_t i = 0; i < sizeof(stock_checks) / sizeof(stock_checks[0]); ++i) {
+        uint8_t *check = image + stock_checks[i];
+        assert(VirtualAlloc(check, sizeof(sentinel), MEM_COMMIT, PAGE_READWRITE) != NULL);
+        memcpy(check, sentinel, sizeof(sentinel));
+    }
+
     DWORD previous;
     for (size_t index = 0; index < branch_count; ++index) {
         const Branch *branch = &branches[index];
         assert(VirtualProtect(image + branch->rva, branch->length, PAGE_EXECUTE_READ, &previous));
     }
     assert(install_branches(image) == 1);
+    for (size_t i = 0; i < sizeof(stock_checks) / sizeof(stock_checks[0]); ++i) {
+        assert(memcmp(image + stock_checks[i], sentinel, sizeof(sentinel)) == 0);
+    }
 
     for (size_t index = 0; index < branch_count; ++index) {
         const Branch *branch = &branches[index];
@@ -128,11 +108,6 @@ static void verify_installed_storage_branches(const InventoryEntry *item, const 
 
 int main(void)
 {
-    const uint8_t *cached_world = player;
-    memcpy(player + component_inventory_id, &inventory_id, sizeof(inventory_id));
-    memcpy(player + component_max_items, &max_slots, sizeof(max_slots));
-    memcpy(player + component_cached_world, &cached_world, sizeof(cached_world));
-
     uint8_t record[0x38] = {0};
     const void *inventory_class = &player_token;
     memcpy(record, &inventory_id, sizeof(inventory_id));
@@ -152,44 +127,25 @@ int main(void)
     player_class = &player_token;
     locker_class = &locker_token;
     class_child_of = mock_child_of;
-    find_storage = mock_find_storage;
-    get_world = mock_resolve;
-    get_subsystem = mock_resolve;
-    vanilla_inventory_full = mock_vanilla_full;
-    vanilla_component_count = mock_vanilla_count;
-    vanilla_has_space = mock_vanilla_space;
     default_limit = 5;
 
     const InventoryEntry one = { .item_type = resource, .count = 1 };
     const InventoryEntry attributed = { .item_type = resource, .count = 1, .attribute_count = 1 };
-    assert(inventory_full(player, &inventory_id));
-    assert(!lkq_entry_full(player, &inventory_id, &one));
-    assert(lkq_entry_full(player, &inventory_id, &attributed));
     assert(lkq_should_search(storage, &one, &inventory_id));
     assert(lkq_find_merge(storage, &one, &inventory_id) == &entries[0]);
-    assert(lkq_component_count_for_add(player, resource, 2) + 2 <= max_slots);
-    assert(lkq_component_count_for_add(player, resource, 3) + 3 > max_slots);
-
-    InventoryEntry requested[] = {one, one, { .item_type = other_resource, .count = 1 }};
-    EntryArray batch = {requested, 3, 3};
-    assert(component_has_space(player, &batch));
-    requested[0].count = 2;
-    assert(!component_has_space(player, &batch));
+    assert(!lkq_should_search(storage, &attributed, &inventory_id));
 
     ItemLimit override = { resource, type_name(resource), 2 };
     item_limits = &override;
     item_limit_count = 1;
     assert(lkq_should_search(storage, &one, &inventory_id));
     assert(lkq_find_merge(storage, &one, &inventory_id) == NULL);
-    assert(entries[0].count == 3 && lkq_entry_full(player, &inventory_id, &one));
+    assert(entries[0].count == 3);
 
     inventory_class = &foreign_token;
     memcpy(record + 0x20, &inventory_class, sizeof(inventory_class));
     assert(!lkq_should_search(storage, &one, &inventory_id));
-    assert(!inventory_full(player, &inventory_id));
-    assert(lkq_component_count_for_add(player, resource, 2) == 8);
-    assert(component_has_space(player, &batch));
-    puts("Native inventory admission, batching, merge, per-item override, and stock fallback passed.");
+    puts("Scoped merge, per-item override, and stock fallback passed.");
 
     inventory_class = &player_token;
     memcpy(record + 0x20, &inventory_class, sizeof(inventory_class));

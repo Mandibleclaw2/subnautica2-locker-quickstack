@@ -65,30 +65,18 @@ bool inventory_read_slots(const void *storage, int32_t inventory_id, InventorySl
     return false;
 }
 
-StackRoom inventory_stack_room(const InventorySlots *slots, int32_t inventory_id,
+const InventoryEntry *inventory_find_merge(const InventorySlots *slots, int32_t inventory_id,
     const void *item_type, uint32_t stack_limit)
 {
-    StackRoom room = {0};
-    uint32_t unused_slots = slots->max_slots;
+    if (item_type == NULL || stack_limit < 2) {
+        return NULL;
+    }
     for (size_t index = 0; index < slots->entry_count; ++index) {
         const InventoryEntry *entry = &slots->entries[index];
-        if (entry->inventory_id != inventory_id || entry->count <= 0) {
-            continue;
+        if (entry->inventory_id == inventory_id && entry->item_type == item_type &&
+            entry->attribute_count == 0 && entry->count > 0 && (uint32_t)entry->count < stack_limit) {
+            return entry;
         }
-
-        if (unused_slots > 0) {
-            --unused_slots;
-        }
-        if (item_type == NULL || entry->item_type != item_type || entry->attribute_count != 0 ||
-            (uint32_t)entry->count >= stack_limit) {
-            continue;
-        }
-
-        if (room.merge_entry == NULL) {
-            room.merge_entry = entry;
-        }
-        room.room_in_existing_stacks += stack_limit - (uint32_t)entry->count;
     }
-    room.room_in_free_slots = (uint64_t)unused_slots * (stack_limit == 0 ? 1 : stack_limit);
-    return room;
+    return NULL;
 }

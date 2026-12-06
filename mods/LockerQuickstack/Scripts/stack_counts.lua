@@ -1,7 +1,7 @@
 local StackCounts = {}
 
-local inventoryClass = "/Game/Blueprints/UI/HUD/Inventory/WBP_Inventory.WBP_Inventory_C"
 local entryClass = "/Game/Blueprints/UI/HUD/Inventory/WBP_InventoryEntry.WBP_InventoryEntry_C"
+local inventoryChanged = "/Script/Subnautica2.SN2InventoryViewModel:OnInventoryChanged"
 local collapsed, hitTestInvisible = 1, 3
 local alignRight, alignBottom = 3, 3
 
@@ -40,6 +40,7 @@ function StackCounts.start(log)
     local hooks = {}
     local refreshPending = false
     local stopped = false
+    local announced = false
 
     local function track(entry)
         if not valid(entry) then
@@ -58,7 +59,8 @@ function StackCounts.start(log)
                 slots[key] = nil
             else
                 local model = entry.ViewModel
-                local count = valid(model) and model.StackSize or 0
+                local item = valid(model) and model:GetInventoryItem()
+                local count = item and item.Count or 0
                 if count > 1 and not valid(slot.badge) then
                     local overlay = entry.RootOverlay
                     if valid(overlay) then
@@ -70,6 +72,10 @@ function StackCounts.start(log)
                     if count > 1 then
                         slot.badge:SetText(FText(tostring(count)))
                         slot.badge:SetVisibility(hitTestInvisible)
+                        if not announced then
+                            announced = true
+                            log(("Attached an inventory count label for a stack of %d."):format(count))
+                        end
                     else
                         slot.badge:SetVisibility(collapsed)
                     end
@@ -94,9 +100,9 @@ function StackCounts.start(log)
         end)
     end
 
-    local function hookWhenLoaded(path, callback)
+    local function hookWhenLoaded(path, callback, postCallback)
         if not hooks[path] and valid(StaticFindObject(path)) then
-            RegisterHook(path, callback)
+            RegisterHook(path, callback, postCallback)
             hooks[path] = true
         end
     end
@@ -108,19 +114,13 @@ function StackCounts.start(log)
         end)
     end
 
-    local function hookInventory()
-        hookWhenLoaded(inventoryClass .. ":OnStacksChanged", scheduleRefresh)
-    end
-
     hookEntry()
-    hookInventory()
+    hookWhenLoaded(inventoryChanged, function() end, scheduleRefresh)
     NotifyOnNewObject(entryClass, function(entry)
         track(entry)
         hookEntry()
         scheduleRefresh()
     end)
-    NotifyOnNewObject(inventoryClass, hookInventory)
-
     for _, entry in ipairs(FindAllOf("WBP_InventoryEntry_C") or {}) do
         track(entry)
     end

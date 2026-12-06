@@ -138,7 +138,8 @@ function Quickstack.run(maxDistanceMeters)
                 and not (item.hasAttributes and item.itemType.bNonSingleton) then
                 local destination = readInventory(subsystem, locker.id)
                 local typeKey = item.typeKey
-                while item and destination and (destination.countByType[typeKey] or 0) > 0 do
+                while item and destination and (destination.countByType[typeKey] or 0) > 0
+                    and not subsystem:IsInventoryFull(locker.id) do
                     local sourceCount = source.countByType[typeKey]
                     local destinationCount = destination.countByType[typeKey]
                     local accepted = subsystem:MoveInventoryItem(item.id, sourceId, locker.id)
