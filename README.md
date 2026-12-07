@@ -1,6 +1,16 @@
 # LockerQuickstack for Subnautica 2
 
-LockerQuickstack is a clean-room UE4SS mod for moving matching items into nearby lockers and setting stack limits for eligible items. Quickstack and the stored cap of two units per stack were verified in a disposable solo world on Subnautica 2 build `0.2.0.1-141370`.
+LockerQuickstack adds configurable stacks, stack-based backpack and locker capacity, and nearby locker transfers to Subnautica 2. The Windows Steam build `0.2.0.1-141370` was tested in solo with wall and floating lockers, fish and Coral Mash, full lockers, and save and reload. Co-op is ready for testing in a disposable world.
+
+## Install on Windows Steam
+
+1. Close the game. In Steam, open Subnautica 2's **Properties**, select **Installed Files**, and choose **Browse**. From there, open `Subnautica2\Binaries\Win64`.
+2. Download the pinned developer archive, `zDEV-UE4SS_v4.0.0.zip` (build `30afe5ff`), from the [UE4SS v4.0.0 release](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0). Extract it into `Win64` so `dwmapi.dll` is next to `Subnautica2-Win64-Shipping.exe` and `UE4SS.dll` is inside `ue4ss`.
+3. In `Win64\ue4ss\UE4SS-settings.ini`, set `bUseUObjectArrayCache = false`.
+4. Extract the `LockerQuickstack` folder from the mod release ZIP into `Win64\ue4ss\Mods`. The entry script should be at `Win64\ue4ss\Mods\LockerQuickstack\Scripts\main.lua`.
+5. Add `LockerQuickstack : 1` to `Win64\ue4ss\Mods\mods.txt`, then start the game. In `Win64\ue4ss\UE4SS.log`, check for `[LockerQuickstack] Stacking enabled`.
+
+The release ZIP enables the stacking options with a limit of **5** per eligible stack. Use the same release and settings on both PCs when testing co-op.
 
 ## Quickstack
 
@@ -20,7 +30,7 @@ With stacking enabled, use the normal backpack–locker transfer click to move o
 
 ## Settings
 
-Edit [`mods/LockerQuickstack/config/settings.ini`](mods/LockerQuickstack/config/settings.ini) while the game is closed. Restart the game to apply your changes.
+Edit [`mods/LockerQuickstack/config/settings.ini`](mods/LockerQuickstack/config/settings.ini) in the source checkout or `Win64\ue4ss\Mods\LockerQuickstack\config\settings.ini` in an installed copy. Edit while the game is closed. The table shows fallback values for settings omitted from the file.
 
 | Option | Default | Effect |
 | --- | --- | --- |
