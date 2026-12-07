@@ -10,7 +10,7 @@ LockerQuickstack adds configurable stacks, stack-based backpack and locker capac
 4. Extract the `LockerQuickstack` folder from the mod release ZIP into `Win64\ue4ss\Mods`. The entry script should be at `Win64\ue4ss\Mods\LockerQuickstack\Scripts\main.lua`.
 5. Add `LockerQuickstack : 1` to `Win64\ue4ss\Mods\mods.txt`, then start the game. In `Win64\ue4ss\UE4SS.log`, check for `[LockerQuickstack] Stacking enabled`.
 
-The release ZIP enables the stacking options with a limit of **5** per eligible stack. Use the same release and settings on both PCs when testing co-op.
+The release ZIP enables the stacking options with a limit of **2** per eligible stack. Use the same release and settings on both PCs when testing co-op.
 
 ## Quickstack
 
@@ -40,7 +40,7 @@ Edit [`mods/LockerQuickstack/config/settings.ini`](mods/LockerQuickstack/config/
 | `LockerStackSlotsEnabled` | `false` | Counts stored stacks as slots in supported lockers when stacking is enabled. |
 | `BackpackStackSlotsEnabled` | `false` | Counts stored stacks as slots in the backpack when stacking is enabled. |
 | `StackInventoryUsables` | `false` | Lets eligible items usable from inventory join matching stacks. |
-| `MaxStackSize` | `99` | Sets the default number of units per eligible slot while stacking is enabled. |
+| `MaxStackSize` | `2` | Sets the default number of units per eligible slot while stacking is enabled. |
 
 For example, you can set quickstack's range to 8 meters and configure a stack limit of 999:
 
