@@ -39,13 +39,15 @@ if settings.QuickStackEnabled then
         end
         pending = true
         ExecuteInGameThread(function()
-            local ok, moved, reason = pcall(Quickstack.run, Inventory, settings.MaxLockerDistanceMeters)
-            pending = false
-            if not ok then
-                log("Quickstack interrupted. " .. tostring(moved))
-                return
+            local function complete(moved, reason)
+                pending = false
+                log(("Moved %d item(s).%s"):format(moved, reason and (" " .. reason) or ""))
             end
-            log(("Moved %d item(s).%s"):format(moved, reason and (" " .. reason) or ""))
+            local ok, reason = pcall(Quickstack.start, Inventory, settings.MaxLockerDistanceMeters, complete)
+            if not ok then
+                pending = false
+                log("Quickstack interrupted. " .. tostring(reason))
+            end
         end)
     end)
     log("Quickstack hotkey is Ctrl+Alt+Q.")

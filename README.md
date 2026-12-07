@@ -16,7 +16,7 @@ The release ZIP enables the stacking options with a limit of **2** per eligible 
 
 Press **Ctrl+Alt+Q** during play. The mod looks for loaded wall and floating lockers that already contain the same item type, starting with the closest. It uses the game's inventory move operation and fills compatible stacks or free slots as capacity allows. Items that cannot fit stay in your backpack. Floating lockers use their cargo inventory.
 
-The current hotkey runs for the local solo player or listen-server host. Co-op host behavior still needs a multiplayer test.
+In solo play and on the co-op host, quickstack moves items immediately. A co-op guest sends one normal transfer request at a time and waits for both inventories to update before sending another. If the inventories stop updating during a move, check both counts before pressing the hotkey again. Guest quickstack needs a live co-op test.
 
 ## Stacking
 
