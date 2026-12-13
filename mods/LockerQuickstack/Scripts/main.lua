@@ -33,7 +33,7 @@ end
 if settings.QuickStackEnabled then
     local Quickstack = dofile(scriptsPath .. "quickstack.lua")
     local pending = false
-    RegisterKeyBind(Key.Q, { ModifierKey.CONTROL, ModifierKey.ALT }, function()
+    RegisterKeyBind(Key.Z, function()
         if pending then
             return
         end
@@ -50,5 +50,5 @@ if settings.QuickStackEnabled then
             end
         end)
     end)
-    log("Quickstack hotkey is Ctrl+Alt+Q.")
+    log("Quickstack hotkey is Z.")
 end
