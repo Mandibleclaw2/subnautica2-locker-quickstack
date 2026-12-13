@@ -7,8 +7,6 @@
 #include "stack_policy.h"
 
 enum {
-    game_timestamp = 0xf73574dc,
-    game_image_size = 0x0d559000,
     ue4ss_timestamp = 0x6af51acf,
     component_inventory_id = 0x128,
     component_max_items = 0x134,
@@ -413,23 +411,26 @@ typedef struct {
 #define JUMP(rva, expected, target) BRANCH(rva, 0xe9, expected, target)
 #define CALL(rva, expected, target) BRANCH(rva, 0xe8, expected, target)
 
-static const Branch branches[] = {
-    JUMP(0x05ac46bf, "\x48\x85\xc0\x0f\x84\xcb\x00\x00\x00\x44\x38\xb8\xd7\x04\x00\x00\x0f\x84\xbe\x00\x00\x00", lkq_merge_begin),
-    JUMP(0x05ac4760, "\x8b\x95\x18\x04\x00\x00\x41\x8b\xcf\x85\xd2\x7e\x26\x4c\x8b\x46\x20\x48\x8b\xbd\x10\x04\x00\x00\x4c\x39\x47\x20\x75\x0b\x8b\x03\x39\x47\x0c\x0f\x84\x96\x00\x00\x00\xff\xc1\x48\x83\xc7\x40\x3b\xca\x7c\xe5", lkq_merge_select),
-    JUMP(0x05ad3340, "\x48\x89\x5c\x24\x08", inventory_full),
-    JUMP(0x05ad1310, "\x48\x89\x5c\x24\x08", component_has_space),
-    CALL(0x05ad40b1, "\xe8\x8a\xf2\xff\xff", lkq_move_full),
-    CALL(0x05adbecf, "\xe8\x6c\x74\xff\xff", lkq_add_type_full),
-    CALL(0x05ac6e5b, "\xe8\xe0\xc4\x00\x00", lkq_entry_full),
-    CALL(0x05ac6bfc, "\xe8\x4f\xc6\x00\x00", lkq_component_entry_full),
-    CALL(0x05ac4908, "\xe8\x23\xff\x00\x00", lkq_count_one_rsi),
-    CALL(0x05ac49ca, "\xe8\x61\xfe\x00\x00", lkq_count_requested_rbp),
-    CALL(0x05ac4a23, "\xe8\x08\xfe\x00\x00", lkq_count_one_rbp),
-    CALL(0x05ac38e6, "\xe8\x45\x0f\x01\x00", lkq_count_one_rbp),
-    CALL(0x05ac391f, "\xe8\x0c\x0f\x01\x00", lkq_count_one_rbp),
-    /* The inventory UI checks a single item through a separate component method. */
-    CALL(0x05ac7b48, "\xe8\xe3\xcc\x00\x00", lkq_count_one_rsi),
-    CALL(0x05ac7efd, "\xe8\x2e\xc9\x00\x00", lkq_count_requested_rsi),
+/* The shared inventory code moved by the same offset in build 142521. */
+#define INVENTORY_BRANCHES(shift) \
+    JUMP(0x05ac46bf - (shift), "\x48\x85\xc0\x0f\x84\xcb\x00\x00\x00\x44\x38\xb8\xd7\x04\x00\x00\x0f\x84\xbe\x00\x00\x00", lkq_merge_begin), \
+    JUMP(0x05ac4760 - (shift), "\x8b\x95\x18\x04\x00\x00\x41\x8b\xcf\x85\xd2\x7e\x26\x4c\x8b\x46\x20\x48\x8b\xbd\x10\x04\x00\x00\x4c\x39\x47\x20\x75\x0b\x8b\x03\x39\x47\x0c\x0f\x84\x96\x00\x00\x00\xff\xc1\x48\x83\xc7\x40\x3b\xca\x7c\xe5", lkq_merge_select), \
+    JUMP(0x05ad3340 - (shift), "\x48\x89\x5c\x24\x08", inventory_full), \
+    JUMP(0x05ad1310 - (shift), "\x48\x89\x5c\x24\x08", component_has_space), \
+    CALL(0x05ad40b1 - (shift), "\xe8\x8a\xf2\xff\xff", lkq_move_full), \
+    CALL(0x05adbecf - (shift), "\xe8\x6c\x74\xff\xff", lkq_add_type_full), \
+    CALL(0x05ac6e5b - (shift), "\xe8\xe0\xc4\x00\x00", lkq_entry_full), \
+    CALL(0x05ac6bfc - (shift), "\xe8\x4f\xc6\x00\x00", lkq_component_entry_full), \
+    CALL(0x05ac4908 - (shift), "\xe8\x23\xff\x00\x00", lkq_count_one_rsi), \
+    CALL(0x05ac49ca - (shift), "\xe8\x61\xfe\x00\x00", lkq_count_requested_rbp), \
+    CALL(0x05ac4a23 - (shift), "\xe8\x08\xfe\x00\x00", lkq_count_one_rbp), \
+    CALL(0x05ac38e6 - (shift), "\xe8\x45\x0f\x01\x00", lkq_count_one_rbp), \
+    CALL(0x05ac391f - (shift), "\xe8\x0c\x0f\x01\x00", lkq_count_one_rbp), \
+    CALL(0x05ac7b48 - (shift), "\xe8\xe3\xcc\x00\x00", lkq_count_one_rsi), \
+    CALL(0x05ac7efd - (shift), "\xe8\x2e\xc9\x00\x00", lkq_count_requested_rsi),
+
+static const Branch branches_141370[] = {
+    INVENTORY_BRANCHES(0)
     CALL(0x06cb0568, "\xe8\xd3\xec\xe1\xfe", view_items),
     CALL(0x069f5aa3, "\xe8\xc8\xef\x2b\x00", view_add),
     CALL(0x069f5c23, "\xe8\x88\xf0\x2b\x00", view_remove),
@@ -437,9 +438,80 @@ static const Branch branches[] = {
     CALL(0x06c9fd81, "\xe8\xaa\x4a\xe3\xfe", view_count),
 };
 
+static const Branch branches_142521[] = {
+    INVENTORY_BRANCHES(0x4fd0)
+    CALL(0x06cabb28, "\xe8\x43\xe7\xe1\xfe", view_items),
+    CALL(0x069f1493, "\xe8\x98\xeb\x2b\x00", view_add),
+    CALL(0x069f1613, "\xe8\x58\xec\x2b\x00", view_remove),
+    CALL(0x06c9b371, "\xe8\xea\x44\xe3\xfe", view_count),
+    CALL(0x06c9b391, "\xe8\xca\x44\xe3\xfe", view_count),
+};
+
+#undef INVENTORY_BRANCHES
+
 #undef CALL
 #undef JUMP
 #undef BRANCH
+
+typedef struct {
+    uint32_t timestamp;
+    uint32_t image_size;
+    const Branch *branches;
+    size_t branch_count;
+    size_t find_storage;
+    size_t get_world;
+    size_t get_subsystem;
+    size_t vanilla_component_full;
+    size_t vanilla_component_count;
+    size_t vanilla_view_items;
+    size_t grow_array;
+    size_t copy_entry;
+    size_t vanilla_view_add;
+    size_t vanilla_view_remove;
+    size_t clear_item_busy;
+    size_t lkq_make_guid;
+    size_t lkq_new_entry;
+    size_t lkq_increment_entry;
+} GameBuild;
+
+static const GameBuild game_builds[] = {
+    { /* 0.2.0.1-141370 */
+        .timestamp = 0xf73574dc, .image_size = 0x0d559000,
+        .branches = branches_141370, .branch_count = sizeof(branches_141370) / sizeof(Branch),
+        .find_storage = 0x5acb760,
+        .get_world = 0x3ae9e30,
+        .get_subsystem = 0x5acbd00,
+        .vanilla_component_full = 0x5ad3250,
+        .vanilla_component_count = 0x5ad4830,
+        .vanilla_view_items = 0x5acf240,
+        .grow_array = 0x12170e0,
+        .copy_entry = 0x5abd770,
+        .vanilla_view_add = 0x6cb4a70,
+        .vanilla_view_remove = 0x6cb4cb0,
+        .clear_item_busy = 0x6c9f8c0,
+        .lkq_make_guid = 0x5ac46d5,
+        .lkq_new_entry = 0x5ac4793,
+        .lkq_increment_entry = 0x5ac481f,
+    },
+    { /* 0.2.0.2-142521 */
+        .timestamp = 0x0238b1c8, .image_size = 0x0d552000,
+        .branches = branches_142521, .branch_count = sizeof(branches_142521) / sizeof(Branch),
+        .find_storage = 0x5ac6790,
+        .get_world = 0x3ae6470,
+        .get_subsystem = 0x5ac6d30,
+        .vanilla_component_full = 0x5ace280,
+        .vanilla_component_count = 0x5acf860,
+        .vanilla_view_items = 0x5aca270,
+        .grow_array = 0x12170e0,
+        .copy_entry = 0x5ab87a0,
+        .vanilla_view_add = 0x6cb0030,
+        .vanilla_view_remove = 0x6cb0270,
+        .clear_item_busy = 0x6c9aed0,
+        .lkq_make_guid = 0x5abf705,
+        .lkq_new_entry = 0x5abf7c3,
+        .lkq_increment_entry = 0x5abf84f,
+    },
+};
 
 static const IMAGE_NT_HEADERS64 *module_headers(const uint8_t *base)
 {
@@ -462,11 +534,11 @@ static void write_indirect_jump(uint8_t *at, const void *target)
     memcpy(at + sizeof(jump), &target, sizeof(target));
 }
 
-static uint8_t *allocate_branch_table(uint8_t *image)
+static uint8_t *allocate_branch_table(uint8_t *image, size_t image_size)
 {
     SYSTEM_INFO info;
     GetSystemInfo(&info);
-    for (size_t offset = game_image_size; offset < 0x70000000; offset += info.dwAllocationGranularity) {
+    for (size_t offset = image_size; offset < 0x70000000; offset += info.dwAllocationGranularity) {
         uintptr_t candidate = ((uintptr_t)image + offset) & ~(uintptr_t)(info.dwAllocationGranularity - 1);
         uint8_t *table = VirtualAlloc((void *)candidate, info.dwPageSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
         if (table != NULL) {
@@ -479,12 +551,24 @@ static uint8_t *allocate_branch_table(uint8_t *image)
 static int install_branches(uint8_t *image)
 {
     enum { merge_branch_count = 2, slot_size = 32 };
-    const size_t branch_count = slot_capacity_enabled() ? sizeof(branches) / sizeof(branches[0]) : merge_branch_count;
     const IMAGE_NT_HEADERS64 *headers = module_headers(image);
-    if (headers == NULL || headers->FileHeader.TimeDateStamp != game_timestamp ||
-        headers->OptionalHeader.SizeOfImage != game_image_size) {
+    if (headers == NULL) {
         return -1;
     }
+    const GameBuild *build = NULL;
+    for (size_t index = 0; index < sizeof(game_builds) / sizeof(game_builds[0]); ++index) {
+        const GameBuild *candidate = &game_builds[index];
+        if (candidate->timestamp == headers->FileHeader.TimeDateStamp &&
+            candidate->image_size == headers->OptionalHeader.SizeOfImage) {
+            build = candidate;
+            break;
+        }
+    }
+    if (build == NULL) {
+        return -1;
+    }
+    const Branch *branches = build->branches;
+    const size_t branch_count = slot_capacity_enabled() ? build->branch_count : merge_branch_count;
     for (size_t index = 0; index < branch_count; ++index) {
         const Branch *branch = &branches[index];
         if (memcmp(image + branch->rva, branch->expected, branch->length) != 0) {
@@ -492,7 +576,7 @@ static int install_branches(uint8_t *image)
         }
     }
 
-    uint8_t *table = allocate_branch_table(image);
+    uint8_t *table = allocate_branch_table(image, build->image_size);
     if (table == NULL) {
         return -3;
     }
@@ -536,22 +620,22 @@ static int install_branches(uint8_t *image)
         return -3;
     }
 
-    find_storage = (FindStorage)(image + 0x05acb760);
-    get_world = (ResolveObject)(image + 0x03ae9e30);
-    get_subsystem = (ResolveObject)(image + 0x05acbd00);
+    find_storage = (FindStorage)(image + build->find_storage);
+    get_world = (ResolveObject)(image + build->get_world);
+    get_subsystem = (ResolveObject)(image + build->get_subsystem);
     vanilla_inventory_full = (InventoryFull)full_trampoline;
     vanilla_has_space = (ComponentSpace)space_trampoline;
-    vanilla_component_full = (ComponentFull)(image + 0x05ad3250);
-    vanilla_component_count = (ComponentCount)(image + 0x05ad4830);
-    vanilla_view_items = (GetItems)(image + 0x05acf240);
-    grow_array = (GrowArray)(image + 0x012170e0);
-    copy_entry = (CopyEntry)(image + 0x05abd770);
-    vanilla_view_add = (ViewItemChanged)(image + 0x06cb4a70);
-    vanilla_view_remove = (ViewItemChanged)(image + 0x06cb4cb0);
-    clear_item_busy = (ClearItemBusy)(image + 0x06c9f8c0);
-    lkq_make_guid = image + 0x05ac46d5;
-    lkq_new_entry = image + 0x05ac4793;
-    lkq_increment_entry = image + 0x05ac481f;
+    vanilla_component_full = (ComponentFull)(image + build->vanilla_component_full);
+    vanilla_component_count = (ComponentCount)(image + build->vanilla_component_count);
+    vanilla_view_items = (GetItems)(image + build->vanilla_view_items);
+    grow_array = (GrowArray)(image + build->grow_array);
+    copy_entry = (CopyEntry)(image + build->copy_entry);
+    vanilla_view_add = (ViewItemChanged)(image + build->vanilla_view_add);
+    vanilla_view_remove = (ViewItemChanged)(image + build->vanilla_view_remove);
+    clear_item_busy = (ClearItemBusy)(image + build->clear_item_busy);
+    lkq_make_guid = image + build->lkq_make_guid;
+    lkq_new_entry = image + build->lkq_new_entry;
+    lkq_increment_entry = image + build->lkq_increment_entry;
 
     for (size_t index = 0; index < branch_count; ++index) {
         const Branch *branch = &branches[index];

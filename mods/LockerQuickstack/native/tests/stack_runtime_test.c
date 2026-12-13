@@ -102,10 +102,11 @@ static uintptr_t branch_destination(const uint8_t *instruction)
     return (uintptr_t)((intptr_t)(instruction + 5) + relative);
 }
 
-static void verify_installed_storage_branches(const InventoryEntry *item, const InventoryEntry *merge_entry)
+static void verify_installed_storage_branches(const GameBuild *build, const InventoryEntry *item, const InventoryEntry *merge_entry)
 {
-    const size_t branch_count = slot_capacity_enabled() ? sizeof(branches) / sizeof(branches[0]) : 2;
-    uint8_t *image = VirtualAlloc(NULL, game_image_size, MEM_RESERVE, PAGE_NOACCESS);
+    const Branch *branches = build->branches;
+    const size_t branch_count = slot_capacity_enabled() ? build->branch_count : 2;
+    uint8_t *image = VirtualAlloc(NULL, build->image_size, MEM_RESERVE, PAGE_NOACCESS);
     assert(image != NULL);
     assert(VirtualAlloc(image, 0x1000, MEM_COMMIT, PAGE_READWRITE) == image);
 
@@ -115,9 +116,9 @@ static void verify_installed_storage_branches(const InventoryEntry *item, const 
     IMAGE_NT_HEADERS64 *headers = (IMAGE_NT_HEADERS64 *)(image + dos->e_lfanew);
     headers->Signature = IMAGE_NT_SIGNATURE;
     headers->OptionalHeader.Magic = IMAGE_NT_OPTIONAL_HDR64_MAGIC;
-    headers->OptionalHeader.SizeOfImage = game_image_size;
+    headers->OptionalHeader.SizeOfImage = build->image_size;
     assert(install_branches(image) == -1);
-    headers->FileHeader.TimeDateStamp = game_timestamp;
+    headers->FileHeader.TimeDateStamp = build->timestamp;
 
     for (size_t index = 0; index < branch_count; ++index) {
         const Branch *branch = &branches[index];
@@ -138,9 +139,9 @@ static void verify_installed_storage_branches(const InventoryEntry *item, const 
     static const uint8_t append[] = {0xb8, 1, 0, 0, 0, 0xc3};
     static const uint8_t make_guid[] = {0xb8, 2, 0, 0, 0, 0xc3};
     static const uint8_t increment[] = {0x48, 0x89, 0xf8, 0xc3};
-    memcpy(image + 0x05ac4793, append, sizeof(append));
-    memcpy(image + 0x05ac46d5, make_guid, sizeof(make_guid));
-    memcpy(image + 0x05ac481f, increment, sizeof(increment));
+    memcpy(image + build->lkq_new_entry, append, sizeof(append));
+    memcpy(image + build->lkq_make_guid, make_guid, sizeof(make_guid));
+    memcpy(image + build->lkq_increment_entry, increment, sizeof(increment));
 
     DWORD previous;
     for (size_t index = 0; index < branch_count; ++index) {
@@ -346,8 +347,11 @@ int main(void)
     memcpy(record + 0x20, &inventory_class, sizeof(inventory_class));
     item_limits = NULL;
     item_limit_count = 0;
-    verify_installed_storage_branches(&one, &entries[0]);
-    default_limit = 5;
-    locker_stack_slots = false;
-    verify_installed_storage_branches(&one, &entries[0]);
+    for (size_t index = 0; index < sizeof(game_builds) / sizeof(game_builds[0]); ++index) {
+        for (int use_slots = 0; use_slots < 2; ++use_slots) {
+            default_limit = 5;
+            locker_stack_slots = use_slots != 0;
+            verify_installed_storage_branches(&game_builds[index], &one, &entries[0]);
+        }
+    }
 }

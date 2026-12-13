@@ -20,7 +20,7 @@ In solo play and on the co-op host, quickstack moves items immediately. A co-op 
 
 ## Stacking
 
-Stacking supports the project’s UE4SS `4.0.0-DEV` build `30afe5ff` and Steam game build `0.2.0.1-141370`. The native module checks the game build and the inventory functions before activating. It covers the player backpack and supported locker cargo inventories. It groups eligible plain inventory items. Enable inventory-usable stacking for matching foods, fish, and other eligible usable items. Tools, unique items, and items with captured attributes retain their native handling.
+Stacking supports the project’s UE4SS `4.0.0-DEV` build `30afe5ff` and Steam game builds `0.2.0.1-141370` and `0.2.0.2-142521`. The native module checks the game build and the inventory functions before activating. It covers the player backpack and supported locker cargo inventories. It groups eligible plain inventory items. Enable inventory-usable stacking for matching foods, fish, and other eligible usable items. Tools, unique items, and items with captured attributes retain their native handling.
 
 A lower limit applies to new additions. Existing above-limit stacks retain their contents and stop growing under the new limit. With stack slots enabled for an inventory, each stored stack or single item uses one slot. A locker with every slot occupied can still accept items into a compatible stack that has room.
 
